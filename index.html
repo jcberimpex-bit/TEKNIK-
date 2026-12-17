@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teknik — Aprantisaj & Dépannage</title>
+<meta name="claude:search" content="Aplikasyon aprantisaj ak dépannage teknik pou kòmanse. Gen leson kout, gid dépannage etap pa etap pou pwoblèm òdinatè, rezo ak elektrisite, ak yon ti quiz. Style nwa ak jòn TEKNIK.">
+<style>
+  :root {
+    --yellow: #FFE000;
+    --black: #000;
+    --white: #fff;
+    --gray: #9a9a9a;
+    --panel: #0b0b0b;
+    --line: #1f1f1f;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+    line-height: 1.55;
+  }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 20px; }
+
+  /* Logo */
+  .logo { display: inline-flex; align-items: center; font-weight: 900; letter-spacing: -0.04em; font-size: 38px; line-height: 1; }
+  .logo .circle { background: var(--yellow); color: var(--black); border-radius: 50%; padding: .28em .18em .28em .22em; margin-right: -.18em; }
+  .logo .light { padding-left: .2em; }
+  .logo .dot { color: var(--yellow); }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; }
+  .sub { color: var(--gray); font-size: 14px; }
+
+  nav.tabs { display: flex; gap: 8px; margin: 24px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  nav.tabs button {
+    background: none; border: none; color: var(--gray);
+    padding: 12px 16px; font-weight: 700; border-bottom: 3px solid transparent;
+  }
+  nav.tabs button[aria-selected="true"] { color: var(--white); border-bottom-color: var(--yellow); }
+  nav.tabs button:focus-visible, .btn:focus-visible, .opt:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+  section.view { display: none; }
+  section.view.active { display: block; }
+  h2 { font-size: 26px; margin: 0 0 8px; font-weight: 800; }
+  h2 span { color: var(--yellow); }
+  p.intro { color: var(--gray); margin: 0 0 24px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+  .card p, .card li { color: #d6d6d6; font-size: 15px; }
+  .card ul { padding-left: 20px; margin: 10px 0 0; }
+  .tag { display: inline-block; background: var(--yellow); color: var(--black); font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .lesson-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; background: none; border: none; color: var(--white); text-align: left; padding: 0; }
+  .lesson-body { display: none; margin-top: 12px; }
+  .lesson.open .lesson-body { display: block; }
+  .lesson .arrow { color: var(--yellow); font-weight: 900; transition: transform .2s; }
+  .lesson.open .arrow { transform: rotate(90deg); }
+
+  .btn {
+    background: var(--yellow); color: var(--black); border: none; border-radius: 999px;
+    padding: 12px 22px; font-weight: 800; font-size: 15px;
+  }
+  .btn.ghost { background: transparent; color: var(--white); border: 1px solid #333; }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .opt-list { display: grid; gap: 10px; margin-top: 16px; }
+  .opt {
+    text-align: left; background: #111; color: var(--white); border: 1px solid #2a2a2a;
+    border-radius: 12px; padding: 14px 16px; font-size: 15px;
+  }
+  .opt:hover { border-color: var(--yellow); }
+  .step-num { color: var(--yellow); font-weight: 900; font-size: 13px; letter-spacing: .08em; }
+  .result { border-left: 4px solid var(--yellow); }
+  .progress { height: 6px; background: #1a1a1a; border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+  .progress > div { height: 100%; background: var(--yellow); width: 0; transition: width .3s; }
+  .answer-ok { color: var(--yellow); font-weight: 700; }
+  .answer-ko { color: #ff7a7a; font-weight: 700; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  footer { color: var(--gray); font-size: 13px; text-align: center; padding: 32px 0 20px; border-top: 1px solid var(--line); margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo" aria-label="Teknik.">
+      <span class="circle">Tek</span><span class="light">nik</span><span class="dot">.</span>
+    </div>
+    <div class="sub">Aprantisaj & dépannage</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-view="lecons">Leson</button>
+    <button role="tab" aria-selected="false" data-view="depanner">Dépanne</button>
+    <button role="tab" aria-selected="false" data-view="quiz">Quiz</button>
+  </nav>
+
+  <!-- LESON -->
+  <section id="lecons" class="view active">
+    <h2>Aprann <span>teknik</span></h2>
+    <p class="intro">Klike sou yon leson pou wè kontni an.</p>
+    <div id="lessonList"></div>
+  </section>
+
+  <!-- DÉPANNAGE -->
+  <section id="depanner" class="view">
+    <h2>Dépanne <span>pwoblèm</span></h2>
+    <p class="intro">Chwazi pwoblèm nan, epi swiv etap yo youn pa youn.</p>
+    <div id="troubleList" class="grid"></div>
+    <div id="troubleRun" style="display:none"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="view">
+    <h2>Teste <span>konesans ou</span></h2>
+    <p class="intro">14 kesyon kout. Ou ka rekòmanse lè ou vle.</p>
+    <div id="quizBox"></div>
+  </section>
+
+  <footer>© <span id="year"></span> Teknik. Tout dwa rezève.</footer>
+</div>
+
+<script>
+// ---------- DONE ----------
+const LESSONS = [
+  {
+    tag: "Baz",
+    title: "Kisa yon òdinatè ye?",
+    body: `<p>Yon òdinatè gen twa pati prensipal: <b>pwosesè</b> (CPU) ki fè kalkil yo, <b>memwa RAM</b> ki kenbe enfòmasyon pandan l ap travay, ak <b>depo</b> (disk) ki sere fichye yo menm lè òdinatè a etenn.</p>
+     <ul><li>Plis RAM = plis aplikasyon ka louvri an menm tan.</li><li>SSD pi vit pase disk tradisyonèl.</li></ul>`
+  },
+  {
+    tag: "Rezo",
+    title: "Adrès IP ak entènèt",
+    body: `<p>Chak aparèy sou yon rezo gen yon <b>adrès IP</b>, tankou <code>192.168.1.10</code>. Routeur a bay adrès sa yo lè l distribye koneksyon an.</p>
+     <ul><li>Si aparèy la gen yon IP ki kmanse ak 169.254, li pa jwenn adrès nan routeur la.</li><li>Redemaraj routeur a souvan rezoud pwoblèm koneksyon senp.</li></ul>`
+  },
+  {
+    tag: "Elektrisite",
+    title: "Sekirite elektrik dèyè",
+    body: `<p>Anvan ou manyen yon kab oswa yon prize, <b>debranche aparèy la</b>. Pa janm louvri yon alimantasyon (power supply) ou pa konnen byen.</p>
+     <ul><li>Itilize yon <b>multiprise</b> ak pwotèksyon kont siij.</li><li>Pa mete dlo tou pre aparèy elektrik.</li></ul>`
+  },
+  {
+    tag: "Lojisyèl",
+    title: "Kisa yon sistèm operasyon fè?",
+    body: `<p>Sistèm operasyon an (Windows, macOS, Linux, Android) jere pwogram yo, fichye yo ak materyèl la. Mete ajou l regilyèman bay sekirite ak estabilite.</p>`
+  },
+  {
+    tag: "Sekirite",
+    title: "Mo de pas ak sekirite kont",
+    body: `<p>Itilize yon <b>mo de pas long ak inik</b> pou chak kont. Pa janm itilize menm mo de pas nan plizyè kote.</p>
+     <ul><li>Aktive <b>verifikasyon 2 etap</b> lè sèvis la ofri l.</li><li>Pa janm pataje mo de pas ou, menm ak moun ki di yo sipòtè.</li></ul>`
+  },
+  {
+    tag: "Sovgad",
+    title: "Fè kopi fichye ou yo (backup)",
+    body: `<p>Si òdinatè a gate, ou ka pèdi tout fichye ou yo. Sèvi ak <b>règ 3-2-1</b>: 3 kopi, sou 2 kalite depo diferan, epi 1 kopi nan yon lòt kote (nyaj oswa yon disk ekstèn).</p>`
+  },
+  {
+    tag: "Sekirite",
+    title: "Viris ak malveyan",
+    body: `<p>Malveyan se lojisyèl ki fè dega. Telechaje sèlman soti nan sous serye, epi evite pop-up ki di òdinatè ou enfekte.</p>
+     <ul><li>Gen yon antivirus ki mete ajou.</li><li>Pa louvri atachman imel ou pa atann.</li></ul>`
+  },
+  {
+    tag: "Materyèl",
+    title: "SSD ak HDD",
+    body: `<p><b>HDD</b> gen pati ki boujonnen, li pi bon mache men li pi dousman. <b>SSD</b> pa gen pati mobil, li pi vit ak pi solid.</p>`
+  },
+  {
+    tag: "Materyèl",
+    title: "Konektè ak kab yo",
+    body: `<p>Chak kab gen fòm espesyal (USB-A, USB-C, HDMI, Ethernet). Pa janm fòse yon konektè; si li pa antre fasil, verifye oryantasyon an.</p>`
+  },
+  {
+    tag: "Lojisyèl",
+    title: "Pilòt (drivers)",
+    body: `<p>Yon pilòt se lojisyèl ki pèmèt sistèm nan pale ak yon aparèy (kat grafik, son, imprimant). Mete pilòt yo ajou souvan.</p>`
+  },
+  {
+    tag: "Imprimant",
+    title: "Pwoblèm imprimant komen yo",
+    body: `<p>Pifò pwoblèm yo soti nan: <b>papye ki bloke</b>, <b>toner oswa kat vid</b>, oswa imprimant lan pa chwazi kòm default.</p>`
+  },
+  {
+    tag: "Telefòn",
+    title: "Efase cache aplikasyon yo",
+    body: `<p>Efase cache ka libere espas epi amelyore vitès telefòn nan. Nan paramèt la, chwazi aplikasyon an, epi klike sou <b>Efase cache</b>.</p>`
+  },
+  {
+    tag: "Rezo",
+    title: "LAN ak WAN",
+    body: `<p><b>LAN</b> se rezo andedan kay oswa biwo a (ou menm ak aparèy ou yo). <b>WAN</b> se gwo rezo ki konekte ou ak lòt pati nan mond lan, tankou entènèt.</p>`
+  },
+  {
+    tag: "Rezo",
+    title: "DNS: tradiktè non sit yo",
+    body: `<p>Lè ou tape yon non sit tankou google.com, DNS la chèche adrès IP sit la pou ou. Si DNS pa mache, sit la pa louvri menm si entènèt la mache.</p>`
+  },
+  {
+    tag: "Rezo",
+    title: "Pò rezo ak HTTP / HTTPS",
+    body: `<p>Chak sèvis itilize yon <b>pò</b>. HTTP itilize pò 80, HTTPS itilize pò 443. Pò yo tankou pòt nan yon kay.</p>
+     <ul><li>HTTPS gen yon chif ki pwoteje done ou.</li><li>Toujou verifye si adrès la kòmanse ak <b>https://</b> anvan ou antre enfòmasyon pèsonèl.</li></ul>`
+  },
+  {
+    tag: "Rezo",
+    title: "Sekirite Wi-Fi (WPA2 / WPA3)",
+    body: `<p>Chwazi <b>WPA2</b> oswa <b>WPA3</b> pou routeur ou. Evite WEP, paske li pa sekirize.</p>`
+  },
+  {
+    tag: "Pwogramasyon",
+    title: "Kisa pwogramasyon ye?",
+    body: `<p>Pwogramasyon se ekri enstriksyon pou òdinatè a swiv. <b>Python</b> se yon lang fasil pou kòmanse.</p>`
+  },
+  {
+    tag: "Pwogramasyon",
+    title: "Premye pwogram ou (Hello World)",
+    body: `<p>Nan Python, <code>print('Bonjou, mond!')</code> montre yon mesaj sou ekran an. Se premye pa pifò pwogramè fè.</p>`
+  },
+  {
+    tag: "Pwogramasyon",
+    title: "Variab ak tip done",
+    body: `<p>Yon <b>variab</b> se yon bwat ki kenbe yon valè. Pou egzanp <code>non = 'Jean'</code> se tèks, epi <code>laj = 25</code> se nonb.</p>`
+  },
+  {
+    tag: "Pwogramasyon",
+    title: "Kondisyon (if / else)",
+    body: `<p>Kondisyon pèmèt kòd la chwazi yon chemen. Pou egzanp: <code>if laj >= 18:</code> swiv pa <code>else:</code> pou lòt ka a.</p>`
+  },
+  {
+    tag: "Pwogramasyon",
+    title: "Bouk (loop)",
+    body: `<p><code>for i in range(5):</code> repete yon aksyon 5 fwa. Bouk evite ou ekri menm kòd plizyè fwa.</p>`
+  },
+  {
+    tag: "Pwogramasyon",
+    title: "Fonksyon",
+    body: `<p>Yon <b>fonksyon</b> se yon blok kòd ki gen yon non epi ki ka itilize plizyè fwa. <code>def salye():</code> defini yon fonksyon ki rele salye.</p>`
+  }
+];
+
+const TROUBLES = [
+  {
+    id: "ordi-lent",
+    title: "Òdinatè a lent",
+    steps: [
+      "Fèmen aplikasyon ou pa itilize yo.",
+      "Gade nan Jesyonè Travay (Ctrl+Shift+Esc) ki pwogram ki pran plis RAM oswa CPU.",
+      "Wè si gen anpil fichye ki ap telechaje oswa yon antivirus k ap eskane.",
+      "Redemare òdinatè a.",
+      "Si li rete lent, verifye si gen kèk espas disk ki vid (mwens pase 10%)."
+    ]
+  },
+  {
+    id: "pa-entènèt",
+    title: "Pa gen entènèt",
+    steps: [
+      "Verifye si lòt aparèy yo gen entènèt.",
+      "Debranche epi rebranche kab rezo a oswa rekonekte Wi-Fi a.",
+      "Redemare routeur a epi tann 1 minit.",
+      "Wè si adrès IP a kòmanse ak 169.254 (sa vle di li pa jwenn rezo a).",
+      "Si pa gen anyen ki mache, kontakte founisè entènèt ou."
+    ]
+  },
+  {
+    id: "pa-demare",
+    title: "Òdinatè a pa demare",
+    steps: [
+      "Verifye si kab alimantasyon an byen konekte ak prize a.",
+      "Teste prize a ak yon lòt aparèy.",
+      "Tcheke si batri a chaje (pou laptop).",
+      "Tcheke si gen yon ti limyè ki limen oswa si ou tande yon bip.",
+      "Si pa gen anyen, mande yon teknisyen kalifye pou ede w."
+    ]
+  },
+  {
+    id: "son",
+    title: "Pa gen son",
+    steps: [
+      "Verifye volim nan sistèm nan ak nan aplikasyon an.",
+      "Asire w ke pa gen yon kas odyo ki konekte (oswa ki ta dwe dekonekte).",
+      "Chwazi aparèy son kòrèk la nan paramèt yo.",
+      "Redemare òdinatè a.",
+      "Mete ajou pilòt (driver) son an."
+    ]
+  },
+  {
+    id: "imprimant",
+    title: "Imprimant pa enprime",
+    steps: [
+      "Verifye si imprimant lan limen epi konekte ak òdinatè a.",
+      "Gade si gen papye ki bloke e retire l avèk anpil atansyon.",
+      "Tcheke nivo toner oswa kat la.",
+      "Asire w ke se imprimant ou a ki chwazi kòm default.",
+      "Efase liy travay yo nan kolèksyon imprimant lan epi voye yo ankò."
+    ]
+  },
+  {
+    id: "wifi-sans-entenet",
+    title: "Wi-Fi konekte men pa gen entènèt",
+    steps: [
+      "Redemare routeur a epi tann 1 minit.",
+      "Verifye si lòt aparèy yo gen entènèt.",
+      "Bliye rezo a epi rekonekte ak modpas la.",
+      "Chanje sèvè DNS nan paramèt rezo a (pou egzanp 8.8.8.8).",
+      "Si toujou pa mache, kontakte founisè entènèt ou."
+    ]
+  },
+  {
+    id: "ekran-nwa",
+    title: "Ekran nwa men òdinatè a limen",
+    steps: [
+      "Verifye kab ekran an epi asire w li byen konekte.",
+      "Chanje antre (input) sou ekran an (pou egzanp HDMI 1 oswa HDMI 2).",
+      "Sou Windows, peze Windows + P pou chwazi mòd ekran an.",
+      "Redemare òdinatè a.",
+      "Si ekran an toujou nwa, teste l ak yon lòt òdinatè."
+    ]
+  },
+  {
+    id: "klavye-souri",
+    title: "Klavye oswa souri pa mache",
+    steps: [
+      "Verifye si li USB oswa Bluetooth epi konekte l ankò.",
+      "Chanje pò USB la.",
+      "Si se Bluetooth, chaje batri a oswa chanje batri yo.",
+      "Redemare òdinatè a.",
+      "Teste l ak yon lòt òdinatè pou wè si aparèy la gen pwoblèm."
+    ]
+  },
+  {
+    id: "telefon-cho",
+    title: "Telefòn chofe anpil",
+    steps: [
+      "Fèmen aplikasyon ou pa itilize yo.",
+      "Retire ka telefòn lan epi pa kouvri l pandan l ap chaje.",
+      "Debranche chaje a si telefòn lan chofe anpil.",
+      "Redemare telefòn lan.",
+      "Si li kontinye chofe, verifye batri a oswa mande yon teknisyen gade l."
+    ]
+  },
+  {
+    id: "viris-popup",
+    title: "Pop-up oswa viris sou òdinatè a",
+    steps: [
+      "Pa klike sou pop-up la epi pa swiv enstriksyon li yo.",
+      "Fèmen navigatè a. Si li pa fèmen, fòse l fèmen nan Jesyonè Travay.",
+      "Kouri antivirus la epi fè yon eskanè konplè.",
+      "Efase lojisyèl ki sispèk nan lis aplikasyon yo.",
+      "Si ou te antre mo de pas nan sit sa a, chanje l imedyatman."
+    ]
+  },
+  {
+    id: "fichye-efase",
+    title: "Fichye ou efase pa erè",
+    steps: [
+      "Gade nan Kòbèy resikle a epi restore fichye a si l la.",
+      "Klike dwat sou dosye a epi chwazi Vèsyon presedan (Windows).",
+      "Si ou gen yon backup, restore fichye a soti la.",
+      "Evite sove nouvo fichye sou menm disk la pandan w ap chèche l.",
+      "Si fichye a enpòtan anpil, mande yon espesyalis pou rekipere l."
+    ]
+  },
+  {
+    id: "sit-pa-louvri",
+    title: "Pa ka louvri yon sit web",
+    steps: [
+      "Verifye si sit la louvri sou yon lòt aparèy.",
+      "Tcheke si adrès la byen ekri epi si li kòmanse ak https://.",
+      "Fè refresh paj la oswa vide cache navigatè a.",
+      "Chanje sèvè DNS nan paramèt rezo a (pou egzanp 8.8.8.8).",
+      "Redemare routeur a. Si toujou pa mache, kontakte founisè entènèt ou."
+    ]
+  },
+  {
+    id: "erè-kod",
+    title: "Erè nan kòd Python la",
+    steps: [
+      "Li mesaj erè a ak anpil atansyon. Li souvan di kisa ki pa bon.",
+      "Gade nimewo liy ki site nan mesaj la.",
+      "Verifye ponktyasyon yo (dwapre : parantèz ak gwo kòt) epi endantasyon (espas) yo.",
+      "Verifye si non varyab yo ekri menm jan toupatou.",
+      "Kopye mesaj erè a epi chache l sou entènèt pou w jwenn solisyon an."
+    ]
+  }
+];
+
+const QUIZ = [
+  { q: "Ki pati ki fè kalkil yo nan yon òdinatè?", o: ["RAM", "CPU", "Disk"], a: 1 },
+  { q: "Ki bagay ou dwe fè anvan ou louvri yon prize elektrik?", o: ["Mete dlo sou li", "Debranche aparèy la", "Chofe li"], a: 1 },
+  { q: "Ki valè IP ki montre ke aparèy la pa jwenn rezo a?", o: ["192.168.1.10", "169.254.x.x", "8.8.8.8"], a: 1 },
+  { q: "Ki kalite depo ki pi vit?", o: ["Disk tradisyonèl", "SSD", "Flopi"], a: 1 },
+  { q: "Poukisa mete ajou sistèm operasyon an enpòtan?", o: ["Pou chanje koulè", "Pou sekirite ak estabilite", "Pou efase fichye"], a: 1 },
+  { q: "Ki kantite kopi fichye yo dwe genyen dapre règ 3-2-1?", o: ["1", "2", "3"], a: 2 },
+  { q: "Ki kalite disk ki pa gen pati mobil?", o: ["HDD", "SSD", "Flopi"], a: 1 },
+  { q: "Ki bagay ki pi bon pou yon mo de pas?", o: ["Non ou", "Long ak inik", "Dat nesans ou"], a: 1 },
+  { q: "Ki premye bagay pou w tcheke si imprimant pa enprime?", o: ["Papye ak toner", "Ekran an", "Non Windows la"], a: 0 },
+  { q: "Kisa DNS fè?", o: ["Tradui non sit yo an adrès IP", "Chaje batri", "Bay son"], a: 0 },
+  { q: "Ki kalite Wi-Fi sekirite ou dwe chwazi?", o: ["WEP", "WPA2 oswa WPA3", "Okenn"], a: 1 },
+  { q: "Ki lang pwogramasyon ki fasil pou kòmanse ki nan leson yo?", o: ["Python", "HTML", "Excel"], a: 0 },
+  { q: "Kisa yon bouk (loop) fè?", o: ["Repete yon aksyon plizyè fwa", "Efase kòd la", "Fèmen pwogram nan"], a: 0 },
+  { q: "Ki mo ki kòmanse yon kondisyon nan Python?", o: ["if", "loop", "def"], a: 0 },
+  { q: "Kisa yon pilòt (driver) ye?", o: ["Yon kalite kab", "Lojisyèl ki pale ak yon aparèy", "Yon antivirus"], a: 1 }
+];
+
+// ---------- HELPERS ----------
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- TABS ----------
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', 'false'));
+    document.querySelectorAll('section.view').forEach(s => s.classList.remove('active'));
+    btn.setAttribute('aria-selected', 'true');
+    document.getElementById(btn.dataset.view).classList.add('active');
+  });
+});
+
+// ---------- LESON ----------
+$('#lessonList').innerHTML = LESSONS.map((l, i) => `
+  <div class="card lesson" id="lesson-${i}">
+    <button class="lesson-head" aria-expanded="false" data-i="${i}">
+      <div><span class="tag">${esc(l.tag)}</span><h3>${esc(l.title)}</h3></div>
+      <span class="arrow">›</span>
+    </button>
+    <div class="lesson-body">${l.body}</div>
+  </div>`).join('');
+
+$('#lessonList').addEventListener('click', e => {
+  const btn = e.target.closest('.lesson-head');
+  if (!btn) return;
+  const card = btn.closest('.lesson');
+  const open = card.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open);
+});
+
+// ---------- DÉPANNAGE ----------
+$('#troubleList').innerHTML = TROUBLES.map((t, i) => `
+  <button class="card opt" data-i="${i}" style="text-align:left">
+    <div class="step-num">${String(i + 1).padStart(2, '0')}</div>
+    <h3 style="margin:6px 0 0">${esc(t.title)}</h3>
+  </button>`).join('');
+
+$('#troubleList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-i]');
+  if (!btn) return;
+  startTrouble(TROUBLES[+btn.dataset.i]);
+});
+
+function startTrouble(t) {
+  let step = 0;
+  const box = $('#troubleRun');
+  box.style.display = 'block';
+  const render = () => {
+    const total = t.steps.length;
+    if (step >= total) {
+      box.innerHTML = `
+        <div class="card result">
+          <h3>Fini ak etap yo</h3>
+          <p>Si pwoblèm nan toujou la, li ka pi konplike. Sèvi ak "Rekòmanse" pou tcheke ankò, oswa mande yon teknisyen.</p>
+          <div class="actions">
+            <button class="btn" id="restart">Rekòmanse</button>
+            <button class="btn ghost" id="back">Retounen</button>
+          </div>
+        </div>`;
+    } else {
+      const pct = Math.round((step / total) * 100);
+      box.innerHTML = `
+        <div class="card">
+          <div class="step-num">${esc(t.title).toUpperCase()} — ETAP ${step + 1}/${total}</div>
+          <div class="progress"><div style="width:${pct}%"></div></div>
+          <h3>${esc(t.steps[step])}</h3>
+          <div class="actions">
+            <button class="btn" id="next">Fè sa, epi kontinye</button>
+            <button class="btn ghost" id="fixed">Pwoblèm nan rezoud</button>
+          </div>
+        </div>`;
+    }
+    $('#restart') && ($('#restart').onclick = () => { step = 0; render(); });
+    $('#back') && ($('#back').onclick = () => { box.style.display = 'none'; box.innerHTML = ''; });
+    $('#next') && ($('#next').onclick = () => { step++; render(); });
+    $('#fixed') && ($('#fixed').onclick = () => {
+      box.innerHTML = `<div class="card result"><h3>Byen! ✔</h3><p>Pwoblèm nan rezoud nan etap ${step + 1}.</p>
+        <div class="actions"><button class="btn" id="back2">Retounen</button></div></div>`;
+      $('#back2').onclick = () => { box.style.display = 'none'; box.innerHTML = ''; };
+    });
+  };
+  render();
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ---------- QUIZ ----------
+let qi = 0, score = 0;
+function renderQuiz() {
+  const box = $('#quizBox');
+  if (qi >= QUIZ.length) {
+    box.innerHTML = `
+      <div class="card result">
+        <h3>Nòt ou: ${score} / ${QUIZ.length}</h3>
+        <p>${score === QUIZ.length ? "Eksèlan! Ou konprann bagay yo byen." : "Bon travay. Retounen nan leson yo pou ranfòse konesans ou."}</p>
+        <div class="actions"><button class="btn" id="qRestart">Rekòmanse quiz la</button></div>
+      </div>`;
+    $('#qRestart').onclick = () => { qi = 0; score = 0; renderQuiz(); };
+    return;
+  }
+  const q = QUIZ[qi];
+  box.innerHTML = `
+    <div class="card">
+      <div class="progress"><div style="width:${(qi / QUIZ.length) * 100}%"></div></div>
+      <div class="step-num">KESYON ${qi + 1} / ${QUIZ.length}</div>
+      <h3 style="margin:8px 0 0">${esc(q.q)}</h3>
+      <div class="opt-list" id="opts">
+        ${q.o.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
+      </div>
+      <div id="feedback" style="margin-top:14px"></div>
+    </div>`;
+  box.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+    const chosen = +b.dataset.i;
+    box.querySelectorAll('.opt').forEach(x => x.disabled = true);
+    const ok = chosen === q.a;
+    if (ok) score++;
+    $('#feedback').innerHTML = `
+      <p class="${ok ? 'answer-ok' : 'answer-ko'}">${ok ? 'Bon repons!' : 'Pa bon. Repons lan se: ' + esc(q.o[q.a])}</p>
+      <div class="actions"><button class="btn" id="qNext">${qi + 1 < QUIZ.length ? 'Kesyon swivan' : 'Wè nòt la'}</button></div>`;
+    $('#qNext').onclick = () => { qi++; renderQuiz(); };
+  }));
+}
+renderQuiz();
+
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
